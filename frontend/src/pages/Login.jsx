@@ -110,7 +110,7 @@ export default function Login() {
                 type="submit"
                 disabled={loading}
                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all disabled:opacity-70"
-                style={{ background: loading ? '#f9a8cd' : '#db2777' }}
+                style={{ background: loading ? '#f9a8cd' : '#8f2443' }}
               >
                 {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Signing in…</> : 'Sign In'}
               </button>

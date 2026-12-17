@@ -164,7 +164,7 @@ export default function DealModal({ open, onClose, initial, currentStageId, onSa
                 onChange={(e) => set('winProbability', +e.target.value)}
                 className="w-full h-2 rounded-full appearance-none cursor-pointer mt-2"
                 style={{
-                  background: `linear-gradient(to right, #ec4899 0%, #ec4899 ${form.winProbability}%, #e5e7eb ${form.winProbability}%, #e5e7eb 100%)`,
+                  background: `linear-gradient(to right, #b23a5a 0%, #b23a5a ${form.winProbability}%, #e5e7eb ${form.winProbability}%, #e5e7eb 100%)`,
                 }}
               />
             </div>

@@ -4,20 +4,17 @@
 
 @layer base {
   :root {
-    --brand: #db2777;
-    --brand-dark: #be185d;
-    --brand-light: #fff0f5;
-    --sidebar-bg: #0f0f1a;
-    --sidebar-text: #9ca3af;
-    --sidebar-active: #db2777;
+    --brand: #8f2443;
+    --brand-dark: #731a36;
+    --brand-light: #fbf3f5;
   }
 
   * { box-sizing: border-box; }
 
   body {
-    font-family: 'Inter', system-ui, sans-serif;
-    background-color: #f9fafb;
-    color: #1a1a2e;
+    font-family: 'Mukta', system-ui, sans-serif;
+    background-color: #f5f1f0;
+    color: #2a0f18;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -156,7 +153,7 @@
 .app-main input:focus, .app-main select:focus, .app-main textarea:focus,
 .fixed.inset-0 input:focus, .fixed.inset-0 select:focus, .fixed.inset-0 textarea:focus {
   outline: none;
-  border-color: #db2777;
+  border-color: #8f2443;
   box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.15);
 }
 

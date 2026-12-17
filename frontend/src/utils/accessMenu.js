@@ -1,4 +1,4 @@
-// Access catalogue for User Management: modules → sections → pages. Ids match the Sidebar item ids,
+// Access catalogue for User Management: modules → sections → pages. Ids match the top menu item ids (components/layout/navMenu.js),
 // and the backend checks the same ids (backend/src/utils/access.js).
 //   ADMIN              → everything
 //   permissions = null → CRM (except its masters); Masters need a grant

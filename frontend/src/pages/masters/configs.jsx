@@ -127,7 +127,7 @@ export const STAGE_MASTER_CONFIG = {
   fields: [
     { key: 'name',  label: 'Stage Name', required: true },
     { key: 'order', label: 'Order', type: 'number', defaultValue: 0 },
-    { key: 'color', label: 'Color Identifier', type: 'color', defaultValue: '#ec4899', placeholder: 'e.g. PINK-500' },
+    { key: 'color', label: 'Color Identifier', type: 'color', defaultValue: '#b23a5a', placeholder: 'e.g. PINK-500' },
   ],
 };
 

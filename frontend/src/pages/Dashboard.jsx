@@ -14,7 +14,7 @@ import { useTabs } from '../context/TabContext.jsx';
 
 const PERIODS = ['7D', '30D', '90D', 'YEAR'];
 const MONTHS  = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const PINK    = '#db2777';
+const PINK    = '#8f2443';
 const SENTIMENT = [
   { key: 'POSITIVE', label: 'Positive', color: '#10b981' },
   { key: 'NEUTRAL',  label: 'Neutral',  color: '#60a5fa' },

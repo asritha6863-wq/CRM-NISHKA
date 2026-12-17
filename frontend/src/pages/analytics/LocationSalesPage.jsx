@@ -1,11 +1,11 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell } from 'recharts';
 import { BarChart3, PieChart as PieIcon, Download } from 'lucide-react';
 import api from '../../services/api.js';
 import { useGlobalFilter } from '../../context/GlobalFilterContext.jsx';
 import { downloadRows } from '../../utils/excel.js';
 
-const COLORS = ['#ec4899', '#be185d', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#10b981', '#64748b'];
+const COLORS = ['#b23a5a', '#731a36', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#10b981', '#64748b'];
 const inr = (n) => `₹${(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 // Client-side Excel download of whatever rows are currently shown

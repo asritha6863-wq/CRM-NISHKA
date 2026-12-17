@@ -1,4 +1,4 @@
-﻿/**
+/**
  * CRMMasterScreen — reusable master list screen matching the CRM design system.
  *
  * config shape:
@@ -29,7 +29,7 @@ import { Upload } from 'lucide-react';
 
 // Map tailwind-name colours to hex for dot display
 const COLOR_MAP = {
-  'PINK-500':    '#ec4899',
+  'PINK-500':    '#b23a5a',
   'BLUE-500':    '#3b82f6',
   'AMBER-500':   '#f59e0b',
   'YELLOW-500':  '#eab308',
@@ -358,7 +358,7 @@ export default function CRMMasterScreen({ config }) {
                     <div className="flex items-center gap-3">
                       <input
                         type="color"
-                        value={form[field.key] || '#ec4899'}
+                        value={form[field.key] || '#b23a5a'}
                         onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
                         className="w-10 h-10 rounded-lg border border-gray-200 cursor-pointer"
                       />
@@ -367,7 +367,7 @@ export default function CRMMasterScreen({ config }) {
                         value={form[field.key] || ''}
                         onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
                         className={INPUT}
-                        placeholder="e.g. #ec4899 or PINK-500"
+                        placeholder="e.g. #b23a5a or PINK-500"
                       />
                     </div>
                   ) : field.type === 'select' ? (
