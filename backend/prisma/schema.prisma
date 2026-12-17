@@ -1,0 +1,978 @@
+// Prisma schema for Jewellery Retail CRM — Phase 2 (Contacts + Channels)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ──────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  MANAGER
+  SALES
+}
+
+enum Sentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+enum ActivityType {
+  NOTE
+  CALL
+  VISIT
+  STATUS_CHANGE
+  ASSIGNMENT_CHANGE
+  STAGE_CHANGE
+  CREATED
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum LeadChannel {
+  OUTDOOR   // Door to Door, Mass Marketing, Referral, Campaign
+  INSTORE   // Walk In
+}
+
+// ── Company ─────────────────────────────────────────────
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String   @unique   // legal name
+  // Master → Organization
+  organizationId String?
+  code          String?  @unique
+  tradeName     String?
+  pan           String?
+  constitution  String?  // PVT_LTD | PUBLIC_LTD | LLP | PARTNERSHIP | PROPRIETORSHIP | OTHER
+  cin           String?
+  llpin         String?
+  seriesNo      Int?     // numbering block shown as "Series: 10"
+  logo          String?  // small image as a data URL (Company Profile)
+  website       String?
+  address       String?
+  city          String?
+  state         String?
+  phone         String?
+  email         String?
+  defaultBankId String?  // BankAccount
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches Branch[]
+  contacts Contact[]
+}
+
+// ── ContactType ──────────────────────────────────────────
+
+model ContactType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  contacts Contact[]
+}
+
+// ── Master Data ─────────────────────────────────────────
+
+model User {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  password   String
+  name       String
+  role       Role      @default(SALES)
+  branchId   String?
+  branch     Branch?   @relation(fields: [branchId], references: [id])
+  isActive   Boolean   @default(true)
+  permissions Json?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  leads       Lead[]      @relation("AssignedStaff")
+  contacts    Contact[]   @relation("ContactAssignee")
+  customers   Customer[]  @relation("AssignedStaff")
+  activities  Activity[]
+  deals       Deal[]      @relation("DealOwner")
+  visits      Visit[]
+
+  dateOfBirth      DateTime?
+  // User Setup wizard: employee code, extra branches the user may work in, HR profile and salary bank details
+  employeeCode     String?    @unique
+  phone            String?
+  branchIds        Json?      // extra branches besides branchId
+  hrms             Json?      // { designation, department, joiningDate, employmentType, pan, emergencyContact, address }
+  bankDetails      Json?      // { accountName, accountNo, ifsc, bankName, upiId }
+  createdLeads     Lead[]     @relation("LeadCreator")
+  ownedLeads       Lead[]     @relation("LeadOwner")
+  feedbackServed   Feedback[] @relation("FeedbackSalesman")
+  feedbackCalls    FeedbackRequest[] @relation("FeedbackRequestCompleter")
+  advisedAppts     Appointment[]     @relation("AppointmentAdvisor")
+  createdAppts     Appointment[]     @relation("AppointmentCreator")
+  interactionLogs  InteractionLog[]  @relation("InteractionLogStaff")
+  createdSegments  Segment[]         @relation("SegmentCreator")
+  bridalAttendances BridalAttendee[] @relation("BridalAttendeeStaff")
+  assignedTasks   Task[]             @relation("TaskAssignee")
+  createdTasks    Task[]             @relation("TaskCreator")
+  reminders        Reminder[] @relation("ReminderAssignee")
+  bdeVisits        BdeFieldVisit[]    @relation("BdeVisitStaff")
+  bdeLocationPings BdeLocationPing[]  @relation("BdeLocationStaff")
+  createdReminders Reminder[] @relation("ReminderCreator")
+  campaigns        Campaign[]
+}
+
+model Branch {
+  id        String    @id @default(cuid())
+  name      String
+  companyId String?
+  company   Company?  @relation(fields: [companyId], references: [id])
+  address   String?
+  phone     String?
+  // Master → Units & Branches
+  gstRegistrationId String?
+  type        String    @default("REGULAR") // REGULAR | HEAD_OFFICE | WHOLESALE | PRODUCTION | EXPORT
+  code        String?   @unique  // store / unit code
+  email       String?
+  city        String?
+  pincode     String?
+  billDate    DateTime? @db.Date
+  settings    Json?     // configuration step (financial year, currency, limits, …)
+  templates   Json?     // print template per document
+  voucherSeries Json?   // branch voucher numbering: { [voucherType]: { prefix, next } }
+  integrations Json?    // non-secret integration ids (API keys stay in the server environment)
+  denominations Json?   // cash denominations in use, e.g. [500, 200, 100, …]
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  users     User[]
+  leads     Lead[]
+  customers Customer[]
+  contacts  Contact[]
+  areas     Area[]
+  appointments Appointment[]
+
+  @@unique([name, companyId])
+}
+
+model LeadSource {
+  id             String      @id @default(cuid())
+  name           String      @unique
+  defaultChannel LeadChannel @default(OUTDOOR)
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  leads Lead[]
+}
+
+model LeadStatus {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  color     String    @default("#6b7280")
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  leads Lead[]
+}
+
+model PipelineStage {
+  leads     Lead[]
+  id        String    @id @default(cuid())
+  name      String    @unique
+  order     Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  deals Deal[]
+}
+
+model LostReason {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  deals Deal[]
+}
+
+model CustomerCategory {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  customers Customer[]
+}
+
+model Tag {
+  id    String @id @default(cuid())
+  name  String @unique
+
+  leads Lead[]
+}
+
+// ── Additional Master Tables ─────────────────────────────
+
+model Area {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id])
+  pincode   String?
+  locations String?  // comma-separated location names
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Channel {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── Contact — master person record ──────────────────────
+
+model Contact {
+  id             String       @id @default(cuid())
+  firstName      String
+  lastName       String
+  phone          String?
+  email          String?
+  companyId      String
+  company        Company      @relation(fields: [companyId], references: [id])
+  typeId         String?
+  type           ContactType? @relation(fields: [typeId], references: [id])
+  branchId       String?
+  branch         Branch?      @relation(fields: [branchId], references: [id])
+  assignedToId   String?
+  assignedTo     User?        @relation("ContactAssignee", fields: [assignedToId], references: [id])
+  rating         Int?
+  requiresReview Boolean      @default(false)
+  isDuplicate    Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  leads     Lead[]
+  deals     Deal[]
+  reminders Reminder[]
+  visits    Visit[]
+  tasks     Task[]
+  appointments Appointment[]
+  interactionLogs InteractionLog[]
+  bridalAttendee  BridalAttendee?
+  bdeVisits       BdeFieldVisit[]
+
+
+  dateOfBirth     DateTime?
+  anniversaryDate DateTime?
+  state           String?
+  city            String?
+  pincode         String?
+
+  @@unique([phone, companyId])
+  @@index([branchId])
+  @@index([assignedToId])
+  @@index([phone])
+}
+
+// ── Core Entities ───────────────────────────────────────
+
+model Lead {
+  id            String      @id @default(cuid())
+  contactId     String?
+  contact       Contact?    @relation(fields: [contactId], references: [id])
+  leadNo        Int         @default(autoincrement()) @unique
+  feedbackRequests FeedbackRequest[]
+  tasks            Task[]
+  interactionLogs  InteractionLog[]
+  channel       LeadChannel @default(OUTDOOR)
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  sourceId      String?
+  source        LeadSource? @relation(fields: [sourceId], references: [id])
+  statusId      String?
+  status        LeadStatus? @relation(fields: [statusId], references: [id])
+  branchId      String?
+  branch        Branch?     @relation(fields: [branchId], references: [id])
+  assignedToId  String?
+  assignedTo    User?       @relation("AssignedStaff", fields: [assignedToId], references: [id])
+  ownerId       String?     // Owner / employee responsible for the lead (staff of the lead's branch)
+  owner         User?       @relation("LeadOwner", fields: [ownerId], references: [id])
+  tags          Tag[]
+  sentiment     Sentiment   @default(NEUTRAL)
+  rating        Int?
+  dueDate       DateTime?
+  notes         String?
+  altPhone       String?
+  area           String?
+  location       String?
+  address        String?
+  pincode        String?
+  referredBy     String?
+  brideGroom     String?
+  brideName      String?   // shown when Bride / Groom is Bride or Both
+  groomName      String?   // shown when Bride / Groom is Groom or Both
+  gender         String?
+  religion       String?
+  customerType   String?
+  marketingChannel String?   // name from the Channel master (attribution), separate from the OUTDOOR/INSTORE `channel`
+  visitedDate    DateTime?
+  followUpDate   DateTime?
+  stageId        String?
+  stage          PipelineStage? @relation(fields: [stageId], references: [id])
+  priority       LeadPriority   @default(MEDIUM)
+  marriageDate   DateTime?
+  dnf            Boolean        @default(false)
+  expectedWeight Float?
+  expectedAmount Float?
+  lossReason     String?
+  createdById    String?
+  createdBy      User?          @relation("LeadCreator", fields: [createdById], references: [id])
+  isWon         Boolean     @default(false)
+  isLost        Boolean     @default(false)
+  isConverted   Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  customer   Customer?
+  deals      Deal[]
+  visits     Visit[]
+  activities Activity[]
+  feedbacks  Feedback[]
+  bdeVisits  BdeFieldVisit[]
+
+  @@index([contactId])
+  @@index([channel])
+  @@index([branchId])
+  @@index([assignedToId])
+  @@index([ownerId])
+  @@index([statusId])
+  @@index([stageId])
+  @@index([priority])
+  @@index([createdAt])
+  @@index([createdById])
+  @@index([marriageDate])
+  @@index([dueDate])
+  @@index([followUpDate])
+}
+
+model Customer {
+  id            String            @id @default(cuid())
+  leadId        String?           @unique
+  lead          Lead?             @relation(fields: [leadId], references: [id])
+  firstName     String
+  lastName      String
+  email         String?
+  phone         String?
+  categoryId    String?
+  category      CustomerCategory? @relation(fields: [categoryId], references: [id])
+  branchId      String?
+  branch        Branch?           @relation(fields: [branchId], references: [id])
+  assignedToId  String?
+  assignedTo    User?             @relation("AssignedStaff", fields: [assignedToId], references: [id])
+  rating        Int?
+  // Sales → Customer Directory: billing identity for invoices
+  title         String?            // Mr | Ms | Mrs | Dr | M/s
+  partyType     String             @default("B2C") // B2C | B2B
+  gstin         String?            @unique
+  pan           String?
+  address       String?
+  pincode       String?
+  city          String?
+  district      String?
+  state         String?
+  area          String?
+  dateOfBirth   DateTime?
+  anniversary   DateTime?
+  notes         String?
+  ledgerAccountId String?          @unique // Sundry Debtors ledger, made on the first credit sale
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  @@index([phone])
+}
+model Deal {
+  id                String         @id @default(cuid())
+  contactId         String?
+  contact           Contact?       @relation(fields: [contactId], references: [id])
+  leadId            String?
+  lead              Lead?          @relation(fields: [leadId], references: [id])
+  stageId           String
+  stage             PipelineStage  @relation(fields: [stageId], references: [id])
+  value             Float          @default(0)
+  expectedCloseDate DateTime?
+  dueDate           DateTime?
+  invoiceRef        String?
+  billDate          DateTime?
+  billNotes         String?
+  lostReasonId      String?
+  lostReason        LostReason?    @relation(fields: [lostReasonId], references: [id])
+  ownerId           String?
+  owner             User?          @relation("DealOwner", fields: [ownerId], references: [id])
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([contactId])
+  @@index([leadId])
+  @@index([stageId])
+  @@index([ownerId])
+  @@index([expectedCloseDate])
+  taskRefs Task[]
+}
+
+// ── Reminders ───────────────────────────────────────────
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+}
+
+model Reminder {
+  id           String         @id @default(cuid())
+  title        String
+  description  String?
+  dueDate      DateTime
+  status       ReminderStatus @default(PENDING)
+  assignedToId String?
+  assignedTo   User?          @relation("ReminderAssignee", fields: [assignedToId], references: [id])
+  createdById  String?
+  createdBy    User?          @relation("ReminderCreator", fields: [createdById], references: [id])
+  contactId    String?
+  contact      Contact?       @relation(fields: [contactId], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([assignedToId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+// ── Campaigns ───────────────────────────────────────────
+
+enum CampaignChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+  CALL
+}
+
+enum CampaignStatus {
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+}
+
+model Campaign {
+  id             String          @id @default(cuid())
+  name           String
+  channel        CampaignChannel @default(WHATSAPP)
+  targetSegment  String?
+  scheduleDate   DateTime?
+  description    String?
+  status         CampaignStatus  @default(SCHEDULED)
+  sentCount      Int             @default(0)
+  deliveredCount Int             @default(0)
+  convertedCount Int             @default(0)
+  createdById    String?
+  createdBy      User?           @relation(fields: [createdById], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([status])
+  @@index([scheduleDate])
+}
+
+// ── Feedback call queue ─────────────────────────────────
+
+enum FeedbackRequestKind {
+  REGISTRATION
+  PURCHASE
+}
+
+enum FeedbackRequestStatus {
+  PENDING
+  COMPLETED
+}
+
+model FeedbackRequest {
+  id              String                @id @default(cuid())
+  leadId          String
+  lead            Lead                  @relation(fields: [leadId], references: [id])
+  kind            FeedbackRequestKind
+  refNo           String?
+  status          FeedbackRequestStatus @default(PENDING)
+  attempts        Int                   @default(0)
+  lastAttemptAt   DateTime?
+  lastAttemptNote String?
+  feedbackId      String?               @unique
+  feedback        Feedback?             @relation(fields: [feedbackId], references: [id])
+  completedAt     DateTime?
+  completedById   String?
+  completedBy     User?                 @relation("FeedbackRequestCompleter", fields: [completedById], references: [id])
+  createdAt       DateTime              @default(now())
+
+  @@index([status, createdAt])
+  @@index([leadId])
+}
+
+// ── Bridal Attendee ──────────────────────────────────────
+
+model BridalAttendee {
+  id        String  @id @default(cuid())
+  contactId String  @unique
+  contact   Contact @relation(fields: [contactId], references: [id])
+  userId    String
+  user      User    @relation("BridalAttendeeStaff", fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ── Customer Segments ───────────────────────────────────
+
+model Segment {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  branchId    String?
+  criteria    Json
+  matchAll    Boolean   @default(true)
+  memberCount Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdById String?
+  createdBy   User?     @relation("SegmentCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive])
+}
+
+// ── Interaction Logs ─────────────────────────────────────
+
+enum InteractionChannel {
+  CALL
+  WHATSAPP
+  EMAIL
+  SMS
+  IN_PERSON
+  OTHER
+}
+
+model InteractionLog {
+  id          String             @id @default(cuid())
+  contactId   String?
+  contact     Contact?           @relation(fields: [contactId], references: [id])
+  leadId      String?
+  lead        Lead?              @relation(fields: [leadId], references: [id])
+  channel     InteractionChannel @default(CALL)
+  notes       String?
+  loggedById  String?
+  loggedBy    User?              @relation("InteractionLogStaff", fields: [loggedById], references: [id])
+  loggedAt    DateTime           @default(now())
+  createdAt   DateTime           @default(now())
+
+  @@index([contactId])
+  @@index([leadId])
+  @@index([loggedAt])
+  @@index([channel])
+}
+
+// ── Appointments ─────────────────────────────────────────
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  contactId        String?
+  contact          Contact?          @relation(fields: [contactId], references: [id])
+  branchId         String?
+  branch           Branch?           @relation(fields: [branchId], references: [id])
+  advisorId        String?
+  advisor          User?             @relation("AppointmentAdvisor", fields: [advisorId], references: [id])
+  createdById      String?
+  createdBy        User?             @relation("AppointmentCreator", fields: [createdById], references: [id])
+  appointmentType  String?
+  appointmentDate  DateTime
+  notes            String?
+  status           AppointmentStatus @default(SCHEDULED)
+  newCustomerName  String?
+  newCustomerPhone String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([branchId])
+  @@index([advisorId])
+  @@index([appointmentDate])
+  @@index([status])
+}
+
+// ── Tasks ────────────────────────────────────────────────
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+model Task {
+  id            String      @id @default(cuid())
+  title         String
+  description   String?
+  dueDate       DateTime?
+  reminderDate  DateTime?
+  priority      LeadPriority @default(MEDIUM)
+  status        TaskStatus   @default(PENDING)
+  leadId        String?
+  lead          Lead?        @relation(fields: [leadId], references: [id])
+  dealId        String?
+  deal          Deal?        @relation(fields: [dealId], references: [id])
+  contactId     String?
+  contact       Contact?     @relation(fields: [contactId], references: [id])
+  visitId       String?
+  visit         Visit?       @relation(fields: [visitId], references: [id])
+  assignedToId  String?
+  assignedTo    User?        @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  createdById   String?
+  createdBy     User?        @relation("TaskCreator", fields: [createdById], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([assignedToId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+// ── Lead-Linked Entities ────────────────────────────────
+
+// ── Visit status (store footfall) ───────────────────────
+
+enum VisitStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Visit {
+  id        String    @id @default(cuid())
+  leadId    String?
+  lead      Lead?     @relation(fields: [leadId], references: [id])
+  contactId String?
+  contact   Contact?  @relation(fields: [contactId], references: [id])
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id])
+  date      DateTime
+  status          VisitStatus @default(IN_PROGRESS)
+  counter         String?
+  category        String?
+  purpose         String?
+  visitLocation   String?
+  internalNotes   String?
+  newVisitorName  String?
+  newVisitorPhone String?
+  @@index([contactId])
+  @@index([date])
+  notes     String?
+  createdAt DateTime  @default(now())
+  taskRefs  Task[]
+}
+
+model Activity {
+  id          String       @id @default(cuid())
+  leadId      String
+  lead        Lead         @relation(fields: [leadId], references: [id])
+  userId      String?
+  user        User?        @relation(fields: [userId], references: [id])
+  type        ActivityType
+  description String
+  createdAt   DateTime     @default(now())
+}
+
+model Feedback {
+  request    FeedbackRequest?
+  invoiceRef String?
+  salesmanId String?
+  salesman   User?   @relation("FeedbackSalesman", fields: [salesmanId], references: [id])
+  @@index([createdAt])
+  @@index([rating])
+  id        String    @id @default(cuid())
+  leadId    String
+  lead      Lead      @relation(fields: [leadId], references: [id])
+  rating    Int
+  comment   String?
+  createdAt DateTime  @default(now())
+}
+
+// ── BDE Field Marketing — GPS visits + live location ────────
+
+enum BdeVisitStatus {
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+// One field visit by a BDE — check-in captures GPS + new/existing customer info
+model BdeFieldVisit {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation("BdeVisitStaff", fields: [userId], references: [id])
+  leadId          String?
+  lead            Lead?          @relation(fields: [leadId], references: [id])
+  contactId       String?
+  contact         Contact?       @relation(fields: [contactId], references: [id])
+
+  // Customer info entered by the BDE in the field
+  customerName    String?
+  customerPhone   String?
+  customerAddress String?
+  purpose         String?
+  outcome         String?
+  notes           String?
+
+  // Check-in GPS
+  checkInLat      Float?
+  checkInLng      Float?
+  checkInAddress  String?
+  checkInAt       DateTime       @default(now())
+
+  // Check-out GPS
+  checkOutLat     Float?
+  checkOutLng     Float?
+  checkOutAddress String?
+  checkOutAt      DateTime?
+
+  status          BdeVisitStatus @default(CHECKED_IN)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId])
+  @@index([checkInAt])
+  @@index([status])
+}
+
+// Periodic GPS ping while a BDE is on field duty — powers the live map
+model BdeLocationPing {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("BdeLocationStaff", fields: [userId], references: [id])
+  lat       Float
+  lng       Float
+  accuracy  Float?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// -- Products & Items masters ------------------------------
+// One table for all simple product masters (brand, lab, size, ...), told apart by `type`.
+// Sub-categories point at a category and sub-collections at a collection through `parentId`.
+
+
+// -- Product catalogue (Product Master screen) -------------
+
+// -- Design models (Model Master screen) -------------------
+// Classification fields hold ProductMaster ids (checked against the right type when saving).
+
+// -- Stock pieces (one row per physical piece of a design model) --
+
+
+// -- Finance -----------------------------------------------
+// Standard account groups (Tally-style primary groups). The nature decides which side increases the balance.
+
+
+
+
+// One accounting voucher. Its lines always balance (total debit = total credit).
+
+
+// File attached to a voucher (e.g. payment bill); kept in the database so it survives redeploys
+
+// Charge / service lines on a debit or credit note
+
+// Physical cash counted in the drawer for a day (one per date and branch); compared with the cash book balance
+
+// Cash sent from one branch's vault to another. A register only: it does not post ledger entries.
+// ── Inventory: procurement ──────────────────────────────
+// Order placed with a supplier (Supplier Master entry). Receipts come in through PRNs.
+// Purchase Receipt Note: goods received against an open purchase order
+// ── Inventory: stock movement ───────────────────────────
+// Inward stock. Drafts can be edited; finalising creates the stock pieces (barcoded) or loose stock (non-barcode products).
+// Non-barcode (loose) stock: every movement in or out, per product and branch. The balance is the sum.
+// Barcoded pieces sent from one branch to another; the pieces are IN_TRANSIT until received
+// Moving non-barcode metal stock from one product to another in the same category
+// Physical stock count for one branch. Scans are compared with pieces in stock; nothing in stock is changed.
+// ── Inventory: purchase entries and returns ─────────────
+// One bill = one supplier invoice (or a return to the supplier). Saving it posts a Finance voucher and moves stock.
+// ── Inventory: approval memos ───────────────────────────
+// Jewellery sent out on approval. Pieces are ON_APPROVAL and loose stock is taken out until it comes back or is sold.
+
+// ── Inventory: inter-company transactions ───────────────
+// Stock sold by one company (legal entity) to another: a tax invoice from the seller and a GRN at the buyer.
+
+// ── Old gold, job work and melting ───────────────────────
+// Metal held by a branch outside finished stock: OLD_GOLD bought from customers, FINE_GOLD bars from melting.
+// The balance of a branch + metal is the sum of its movements.
+
+
+
+
+
+
+
+// ── Inventory → Suppliers ────────────────────────────────
+// The supplier itself stays a ProductMaster (type SUPPLIER), which purchases, POs and memos already point at.
+// SupplierProfile adds the onboarding details: contact, address, tax and bank, KYC and approval.
+
+
+
+// ── Inventory → Tools ────────────────────────────────────
+
+// Lifecycle log for barcodes written by the Tools pages (alteration, tag weight, reversal)
+
+
+// ── Inventory → Hallmarking ──────────────────────────────
+// Items sent to an assaying centre (a supplier). A line is a tagged piece (goes ON_HALLMARK) or untagged weight
+// from a barcoded purchase line. Receipts bring items back with the HUIDs, weight variation and hallmark charge.
+
+
+
+
+// ── Inventory → Customer repairs ─────────────────────────
+// The customer's own jewellery: no stock movement. Received → in progress (worker assigned) → ready → delivered.
+
+// ── Inventory → Own stock repairs ─────────────────────────
+// Pieces from our own stock sent for repair: they go ON_REPAIR and come back IN_STOCK with their new weights.
+// Stages: PENDING (no worker yet) → IN_PROGRESS (worker assigned) → COMPLETED (every piece received); CANCELLED returns all pieces unrepaired.
+
+
+
+// ── Master → Stones & Materials ──────────────────────────
+// Option lists for stone grading, one row per value: kind = TYPE | SHAPE | COLOR | CLARITY | CARAT | CUT | POLISH | SYMMETRY |
+// FLUORESCENCE | TABLE | DEPTH | GIRDLE | CULET | SIEVE_SIZE | COLOR_SHADE | MILKY | LUSTER | SYMBOL
+
+
+// ── Master → Finance & Rates ─────────────────────────────
+// Today's market rate per branch and purity (per gram). Used by SKU Price Check and the live-rates footer.
+
+
+// A company bank account; creating one also creates its ledger under Bank Accounts in Finance
+
+
+
+
+
+// Making charge for pieces matching the scope (empty fields = any) within a gross weight range
+
+
+// ── Master → Organization ────────────────────────────────
+
+
+// GST Rule 46 invoice series: prefix + financial year (e.g. 2627) + zero-padded number, at most 16 characters
+
+
+
+// -- Master ? Organization: margins and discounts ---------
+// Margin added when stock moves between branches (TRANSFER) or is sold online (ONLINE). Empty scope fields = any.
+
+
+// Highest discount a role may give at billing, on making charge (metal items) or on stone value
+
+
+// Campaign discount on making charge and stone value for a scope and date range
+
+// Pieces whose making charge % falls in mcFrom–mcTo are billed at targetMc %
+
+// -- Sales ------------------------------------------------
+// One row per bill. Retail POS saves an ESTIMATE; pushing it to the cash counter (PENDING) reserves the pieces;
+// settling it at the cash counter makes it an INVOICED GST tax invoice (number from Invoice Series), marks the pieces SOLD and posts a SALES voucher.
+
+
+
+// Customer brings back items from an invoice. A manager approves it: the items go back to stock and a GST credit note is issued.
+
+
+// Section 34 GST credit note against a tax invoice: goods returned (from a sales return) or a value reduction (discount / rate difference)
+
+// Goods moved without a sale (exhibition, job work, branch transfer, approval)
+
+// Money a customer pays ahead. With a plan it books a weight of a purity at the day's board rate (rate fixing);
+// without one it is a general deposit. PENDING until paid at the cash counter, then OPEN until used on bills or refunded.
+
+// Payment received against a customer's unpaid invoices (Credit Management)
+
+// ── Master → System Configuration ───────────────────────
+// Company-wide settings stored as JSON by key: invoice.sales, invoice.creditNote, scale
+
+// Names for transactions, each tied to a ledger module type (Sales, Purchase, Receipt…)
+
+// Kinds of purchase entry with their own document numbering
+
+// Manufacturing / workshop steps (melting, refining, casting…)
+
+// ── Finance → Master ─────────────────────────────────────
+// Finance Groups tree. Natures (Assets, Liabilities, Equity, Income, Expenses) are the roots; the 21 standard groups are system
+// groups under them; custom groups sit under any of these and roll up into one standard group (baseGroup), which reports use.
+
+// Which ledger a posting role uses (optionally per product category); without a rule the system ledger is used
+
+// Closing a year locks it: no voucher dated inside it can be added or cancelled until it is reopened
+
+// ── Schemes: customer savings / installment schemes ───────
+// Scheme Master: the plan a customer enrolls in. Payments convert to gold at the plan's purity rate on the day.
+
+// Agreement: benefits by installments paid (e.g. 11 installments → 30% off diamond value), for some product categories
+
+// A customer's account in a scheme. PENDING (awaiting approval) → ACTIVE → MATURED (all installments paid); CLOSED, CANCELLED, REJECTED
+
+// One installment receipt: Dr cash / bank, Cr Customer Scheme Deposits
+
+// Advance Booking rules: the customer pays bookingPct % of the value to lock today's rate for validityDays
+
+// ── Performance: targets and incentives ───────────────────
+// A staff or branch goal. Achievement is read from invoiced sales (pre-GST value, net weight, pieces, invoice count) in the period.
+// FIXED: one period from startDate to endDate. RECURRING: the same goal every cycle from startDate; the current cycle is measured.
+
+// Commission rule. For each invoice line the first active rule (lowest priority number) whose scope matches gives the incentive.
+
+// Incentive earned on one invoice by its salesman
+
+// ── Excel Import ──────────────────────────────────────────
+// One upload through the Import Hub (history)
+
+// Bulk Stock Import: non-barcode stock and old gold entered by weight. Lines post LooseStockMovement (BULK_IMPORT).
+// Cancelling posts the reverse movements (BULK_IMPORT_CANCEL) if the stock is still there.

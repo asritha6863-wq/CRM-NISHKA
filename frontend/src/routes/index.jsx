@@ -1,0 +1,143 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Login        from '../pages/Login.jsx';
+import Dashboard    from '../pages/Dashboard.jsx';
+import ComingSoon   from '../pages/ComingSoon.jsx';
+import AppLayout    from '../layouts/AppLayout.jsx';
+import ProtectedRoute, { RoleGuard } from './ProtectedRoute.jsx';
+
+// Masters
+import MasterCrudScreen from '../pages/masters/MasterCrudScreen.jsx';
+import CRMMasterScreen  from '../pages/masters/CRMMasterScreen.jsx';
+import UsersScreen      from '../pages/masters/UsersScreen.jsx';
+import BackupPage       from '../pages/masters/BackupPage.jsx';
+import {
+  BRANCHES_CONFIG,
+  COMPANIES_CONFIG,
+  PIPELINE_STAGES_CONFIG,
+  LOST_REASONS_CONFIG,
+  CUSTOMER_CATEGORIES_CONFIG,
+  CONTACT_TYPES_CONFIG,
+  STAGE_MASTER_CONFIG,
+  AREA_MASTER_CONFIG,
+  LOCATION_MASTER_CONFIG,
+  CHANNEL_MASTER_CONFIG,
+  LEAD_STATUS_MASTER_CONFIG,
+  LEAD_SOURCE_MASTER_CONFIG,
+} from '../pages/masters/configs.jsx';
+
+// Leads & Customers & Contacts
+import LeadsPage        from '../pages/leads/LeadsPage.jsx';
+import InstoreLeadsPage from '../pages/leads/InstoreLeadsPage.jsx';
+import PendingCallsPage from '../pages/leads/PendingCallsPage.jsx';
+import LeadDetailPage   from '../pages/leads/LeadDetailPage.jsx';
+import CustomersPage    from '../pages/customers/CustomersPage.jsx';
+import ContactsPage     from '../pages/contacts/ContactsPage.jsx';
+
+// Pipeline
+import PipelinePage from '../pages/pipeline/PipelinePage.jsx';
+
+// Engagement
+import ReminderCenterPage from '../pages/engagement/ReminderCenterPage.jsx';
+import CampaignManagerPage from '../pages/engagement/CampaignManagerPage.jsx';
+import CelebrationHubPage from '../pages/engagement/CelebrationHubPage.jsx';
+
+// Analytics
+import SalesPerformancePage from '../pages/analytics/SalesPerformancePage.jsx';
+import LocationSalesPage    from '../pages/analytics/LocationSalesPage.jsx';
+import CrmAnalyticsPage     from '../pages/analytics/CrmAnalyticsPage.jsx';
+
+// Reports
+import LeadReportPage       from '../pages/reports/LeadReportPage.jsx';
+import InstoreLeadReportPage from '../pages/reports/InstoreLeadReportPage.jsx';
+import BdeReportPage        from '../pages/reports/BdeReportPage.jsx';
+import FeedbackReportPage   from '../pages/reports/FeedbackReportPage.jsx';
+import IncentiveReportPage  from '../pages/reports/IncentiveReportPage.jsx';
+import CustomerFeedPage     from '../pages/activity/CustomerFeedPage.jsx';
+import TasksPage            from '../pages/activity/TasksPage.jsx';
+import VisitManagementPage  from '../pages/visits/VisitManagementPage.jsx';
+import VisitReportPage      from '../pages/visits/VisitReportPage.jsx';
+import BdeFieldPage         from '../pages/bde/BdeFieldPage.jsx';
+import BdeVisitsPage        from '../pages/bde/BdeVisitsPage.jsx';
+import BdeLiveMapPage       from '../pages/bde/BdeLiveMapPage.jsx';
+import AppointmentDeskPage  from '../pages/appointments/AppointmentDeskPage.jsx';
+import CustomerIntelligencePage from '../pages/customers/CustomerIntelligencePage.jsx';
+import InteractionLogsPage     from '../pages/customers/InteractionLogsPage.jsx';
+import CustomerSegmentationPage from '../pages/customers/CustomerSegmentationPage.jsx';
+import MarriagePurchasePage     from '../pages/customers/MarriagePurchasePage.jsx';
+import CustomerProfilePage  from '../pages/customers/CustomerProfilePage.jsx';
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public */}
+      <Route path="/login" element={<Login />} />
+
+      {/* Protected */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+
+          {/* Main modules */}
+          <Route path="/dashboard"     element={<Dashboard />} />
+          <Route path="/contacts"      element={<ContactsPage />} />
+          <Route path="/leads"         element={<LeadsPage />} />
+          <Route path="/instore-leads" element={<InstoreLeadsPage />} />
+          <Route path="/pending-calls" element={<PendingCallsPage />} />
+          <Route path="/leads/:id"     element={<LeadDetailPage />} />
+          <Route path="/customers"             element={<CustomersPage />} />
+          <Route path="/customers/:id"         element={<CustomerProfilePage />} />
+          <Route path="/customer-intelligence" element={<CustomerIntelligencePage />} />
+          <Route path="/interaction-logs"      element={<InteractionLogsPage />} />
+          <Route path="/customer-segmentation" element={<CustomerSegmentationPage />} />
+          <Route path="/marriage-purchase"     element={<MarriagePurchasePage />} />
+          <Route path="/pipeline"      element={<PipelinePage />} />
+          <Route path="/engagement"              element={<ComingSoon name="Engagement" />} />
+          <Route path="/engagement/reminders"   element={<ReminderCenterPage />} />
+          <Route path="/engagement/campaigns"   element={<CampaignManagerPage />} />
+          <Route path="/engagement/celebration" element={<CelebrationHubPage />} />
+          <Route path="/analytics"          element={<ComingSoon name="Analytics" />} />
+          <Route path="/analytics/sales"    element={<SalesPerformancePage />} />
+          <Route path="/analytics/location" element={<LocationSalesPage />} />
+          <Route path="/analytics/crm"      element={<CrmAnalyticsPage />} />
+          <Route path="/reports"                      element={<ComingSoon name="Reports" />} />
+          <Route path="/reports/leads"               element={<LeadReportPage />} />
+          <Route path="/reports/instore-leads"       element={<InstoreLeadReportPage />} />
+          <Route path="/reports/bde"                 element={<BdeReportPage />} />
+          <Route path="/reports/customer-feedback"   element={<FeedbackReportPage />} />
+          <Route path="/reports/incentive"           element={<IncentiveReportPage />} />
+          <Route path="/activity"        element={<ComingSoon name="Activity" />} />
+          <Route path="/activity/feed"   element={<CustomerFeedPage />} />
+          <Route path="/activity/tasks"  element={<TasksPage />} />
+          <Route path="/visits"                   element={<ComingSoon name="Visits" />} />
+          <Route path="/visits/management"        element={<VisitManagementPage />} />
+          <Route path="/visits/report"            element={<VisitReportPage />} />
+          <Route path="/appointments"             element={<ComingSoon name="Appointments" />} />
+          <Route path="/appointments/desk"        element={<AppointmentDeskPage />} />
+          <Route path="/bde-field"                element={<Navigate to="/bde-field/visit" replace />} />
+          <Route path="/bde-field/visit"          element={<BdeFieldPage />} />
+          <Route path="/bde-field/visits"         element={<BdeVisitsPage />} />
+          <Route path="/bde-field/live-map"       element={<RoleGuard roles={['ADMIN', 'MANAGER']}><BdeLiveMapPage /></RoleGuard>} />
+
+          {/* Masters — Admin only */}
+          <Route path="/masters/companies"           element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={COMPANIES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/branches"            element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={BRANCHES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/contact-types"       element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CONTACT_TYPES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/stage"               element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={STAGE_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/areas"               element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={AREA_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/locations"           element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={LOCATION_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/lead-sources"        element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={LEAD_SOURCE_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/channels"            element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={CHANNEL_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/lead-statuses"       element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={LEAD_STATUS_MASTER_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/pipeline-stages"     element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={PIPELINE_STAGES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/lost-reasons"        element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={LOST_REASONS_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/customer-categories" element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CUSTOMER_CATEGORIES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/users"               element={<RoleGuard roles={['ADMIN']}><UsersScreen /></RoleGuard>} />
+          <Route path="/masters/backup"              element={<RoleGuard roles={['ADMIN']}><BackupPage /></RoleGuard>} />
+        </Route>
+      </Route>
+
+      {/* Fallbacks */}
+      <Route path="/"  element={<Navigate to="/dashboard" replace />} />
+      <Route path="*"  element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  );
+}
